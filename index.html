@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smart Lunch System — Meal Selector</title>
+<style>
+  :root{
+    --navy: #0A1526;
+    --panel: #101F38;
+    --panel-edge: #1B3157;
+    --blue: #2E63C9;
+    --blue-bright: #4C86EE;
+    --gray: #9AA4B4;
+    --text: #E8EDF6;
+    --text-dim: #7E8AA0;
+    --line: #1E3358;
+  }
+
+  *{ box-sizing: border-box; }
+
+  html, body{
+    margin: 0;
+    min-height: 100vh;
+    background: radial-gradient(circle at 50% 0%, #0D1D36 0%, var(--navy) 60%);
+    color: var(--text);
+    font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+
+  header{
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 22px 28px 10px 22px;
+  }
+
+  header svg{
+    width: 150px;
+    height: auto;
+    flex-shrink: 0;
+  }
+
+  header .divider{
+    width: 1px;
+    height: 34px;
+    background: var(--line);
+  }
+
+  header .tagline{
+    font-size: 12px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+  }
+
+  main{
+    max-width: 640px;
+    margin: 0 auto;
+    padding: 20px 24px 60px;
+  }
+
+  .eyebrow{
+    font-size: 11px;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--blue-bright);
+    margin: 0 0 8px;
+  }
+
+  h1{
+    font-size: 30px;
+    line-height: 1.15;
+    margin: 0 0 6px;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+  }
+
+  .sub{
+    color: var(--text-dim);
+    font-size: 14.5px;
+    margin: 0 0 28px;
+    max-width: 46ch;
+  }
+
+  .board{
+    background: linear-gradient(180deg, var(--panel), #0C1A30);
+    border: 1px solid var(--panel-edge);
+    border-radius: 16px;
+    padding: 22px;
+    box-shadow: 0 20px 50px -20px rgba(0,0,0,0.6);
+  }
+
+  .list-label{
+    font-size: 11px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    margin: 0 0 12px;
+    display: flex;
+    justify-content: space-between;
+  }
+
+  ul.targets{
+    list-style: none;
+    margin: 0 0 24px;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+
+  ul.targets li{
+    border: 1px solid var(--line);
+    background: #0B1830;
+    border-radius: 9px;
+    padding: 9px 12px;
+    font-size: 13.5px;
+    color: var(--gray);
+    transition: border-color 0.25s, color 0.25s, background 0.25s, transform 0.25s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  ul.targets li .idx{
+    color: var(--text-dim);
+    font-size: 11px;
+    margin-right: 7px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  ul.targets li.hit{
+    border-color: var(--blue-bright);
+    color: var(--text);
+    background: linear-gradient(90deg, rgba(76,134,238,0.18), rgba(76,134,238,0.03));
+    transform: translateX(2px);
+  }
+
+  .scan-row{
+    display: flex;
+    align-items: center;
+    gap: 18px;
+  }
+
+  button#scanBtn{
+    appearance: none;
+    border: none;
+    cursor: pointer;
+    background: linear-gradient(180deg, var(--blue-bright), var(--blue));
+    color: white;
+    font-weight: 700;
+    font-size: 14px;
+    letter-spacing: 0.04em;
+    padding: 13px 22px;
+    border-radius: 10px;
+    box-shadow: 0 8px 20px -6px rgba(46,99,201,0.6);
+    transition: transform 0.15s, box-shadow 0.15s, opacity 0.2s;
+  }
+
+  button#scanBtn:hover{ transform: translateY(-1px); }
+  button#scanBtn:active{ transform: translateY(0); box-shadow: 0 4px 10px -4px rgba(46,99,201,0.6); }
+  button#scanBtn:focus-visible{ outline: 2px solid var(--blue-bright); outline-offset: 3px; }
+  button#scanBtn:disabled{ opacity: 0.6; cursor: default; transform: none; }
+
+  .dial{
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    border: 1.5px solid var(--line);
+    position: relative;
+    flex-shrink: 0;
+    overflow: hidden;
+    background: #0B1830;
+  }
+
+  .dial .sweep{
+    position: absolute;
+    inset: 0;
+    background: conic-gradient(from 0deg, rgba(76,134,238,0.85), rgba(76,134,238,0) 40%);
+    animation: spin 0.9s linear infinite;
+    animation-play-state: paused;
+  }
+
+  .dial.active .sweep{ animation-play-state: running; }
+
+  .dial .dot{
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .dial .dot::after{
+    content: "";
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--gray);
+  }
+
+  @keyframes spin{ to{ transform: rotate(360deg); } }
+
+  .result{
+    margin-top: 26px;
+    padding: 18px 20px;
+    border-radius: 12px;
+    border: 1px dashed var(--line);
+    min-height: 26px;
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+  }
+
+  .result .label{
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+  }
+
+  .result .value{
+    font-size: 19px;
+    font-weight: 700;
+    color: var(--blue-bright);
+    opacity: 0;
+    transform: translateY(4px);
+    transition: opacity 0.35s, transform 0.35s;
+  }
+
+  .result .value.show{
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  .result.empty .label{ color: var(--text-dim); }
+
+  footer{
+    text-align: center;
+    color: var(--text-dim);
+    font-size: 11.5px;
+    padding-bottom: 30px;
+  }
+
+  @media (max-width: 480px){
+    ul.targets{ grid-template-columns: 1fr; }
+    header svg{ width: 120px; }
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    .dial .sweep{ animation: none; }
+    .result .value{ transition: none; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <svg viewBox="0 0 273 128" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Smart Lunch System logo">
+    <path d="M68,26 A51,51 0 0 1 150,19" fill="none" stroke="#1D4FA8" stroke-width="9" stroke-linecap="round"/>
+    <path d="M64,23 A63.7,63.7 0 0 1 122,9 C130,10 136,20 139,38" fill="none" stroke="#9B9B9B" stroke-width="9" stroke-linecap="round"/>
+    <path d="M2,85 L2,120 A68,68 0 0 0 95,113" fill="none" stroke="#1D4FA8" stroke-width="9" stroke-linecap="round"/>
+    <path d="M18,96 A67,67 0 0 0 98,89" fill="none" stroke="#9B9B9B" stroke-width="9" stroke-linecap="round"/>
+    <text x="0" y="69" font-family="'Arial Black', Arial, sans-serif" font-weight="900" font-size="34" fill="#1D4FA8">SMART LUNCH</text>
+    <text x="113" y="103" font-family="'Arial Black', Arial, sans-serif" font-weight="900" font-size="16" fill="#4A6FB5" letter-spacing="3">SYSTEM</text>
+  </svg>
+  <div class="divider"></div>
+  <div class="tagline">Meal selector</div>
+</header>
+
+<main>
+  <p class="eyebrow">Random selection</p>
+  <h1>Scan the list, lock a meal.</h1>
+  <p class="sub">The restaurants are loaded below. Press scan and the system sweeps the list and locks onto one at random.</p>
+
+  <div class="board">
+    <p class="list-label"><span>Loaded targets</span><span id="countLabel">40 entries</span></p>
+
+    <ul class="targets" id="targetList"></ul>
+
+    <div class="scan-row">
+      <button id="scanBtn" type="button">Scan &amp; select</button>
+      <div class="dial" id="dial" aria-hidden="true">
+        <div class="sweep"></div>
+        <div class="dot"></div>
+      </div>
+    </div>
+
+    <div class="result empty" id="result">
+      <span class="label" id="resultLabel">No target locked yet</span>
+      <span class="value" id="resultValue"></span>
+    </div>
+  </div>
+
+  <footer>Smart Lunch System · Meal Selector</footer>
+</main>
+
+<script>
+  // Embedded list — 10 entries
+  const items = [
+    "천미미",
+    "육칼",
+    "담청각",
+    "진성칼국수보쌈",
+    "화평",
+    "청담수",
+    "별관",
+    "차이린",
+    "맨야미코",
+    "카페더드숑",
+	"기찬메밀국수",
+	"3호집",
+	"밀속밀면",
+	"버거킹",
+	"라이스포레스트쌀빵샌드위치",
+	"초가집",
+	"패티버거",
+	"편의점",
+	"비아게레로",
+	"카츠선명",
+	"매일낙지",
+	"외고집설렁탕",
+	"산호골",
+	"등촌샤브칼국수",
+	"신사골감자탕",
+	"끓임",
+	"잰슨황 치킨",
+	"이태리부대찌개",
+	"송강제면소",
+	"전우소고기해장국",
+	"박서방순대국밥",
+	"명우돈가",
+	"초원족발",
+	"동경규동",
+	"진밀옥",
+	"덴키카츠",
+	"무삥과 팟타이",
+	"와이프 싼 도시락",
+	"봉은사",
+	"삼성동밀밭칼국수"
+  ];
+
+  const listEl = document.getElementById('targetList');
+  const btn = document.getElementById('scanBtn');
+  const dial = document.getElementById('dial');
+  const resultBox = document.getElementById('result');
+  const resultLabel = document.getElementById('resultLabel');
+  const resultValue = document.getElementById('resultValue');
+
+  // Render the list
+  items.forEach((item, i) => {
+    const li = document.createElement('li');
+    li.dataset.index = i;
+    li.innerHTML = `<span class="idx">${String(i + 1).padStart(2, '0')}</span>${item}`;
+    listEl.appendChild(li);
+  });
+
+  const liEls = () => Array.from(listEl.children);
+
+  function clearHighlight(){
+    liEls().forEach(li => li.classList.remove('hit'));
+  }
+
+  function scan(){
+    btn.disabled = true;
+    dial.classList.add('active');
+    clearHighlight();
+    resultValue.classList.remove('show');
+    resultBox.classList.add('empty');
+    resultLabel.textContent = 'Scanning…';
+
+    const cells = liEls();
+    let ticks = 0;
+    const maxTicks = 14;
+    const interval = setInterval(() => {
+      clearHighlight();
+      const flickerIndex = Math.floor(Math.random() * cells.length);
+      cells[flickerIndex].classList.add('hit');
+      ticks++;
+      if (ticks >= maxTicks){
+        clearInterval(interval);
+        lock();
+      }
+    }, 80);
+  }
+
+  function lock(){
+    const finalIndex = Math.floor(Math.random() * items.length);
+    clearHighlight();
+    const cells = liEls();
+    cells[finalIndex].classList.add('hit');
+
+    resultBox.classList.remove('empty');
+    resultLabel.textContent = 'Lunch locked';
+    resultValue.textContent = items[finalIndex];
+    resultValue.classList.add('show');
+
+    dial.classList.remove('active');
+    btn.disabled = false;
+  }
+
+  btn.addEventListener('click', scan);
+</script>
+
+</body>
+</html>
